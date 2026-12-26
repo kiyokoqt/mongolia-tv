@@ -44,6 +44,13 @@
     content:"";position:absolute;left:24px;top:calc(50% + 5px);width:7px;height:2px;background:var(--muted);
     transform:rotate(45deg);border-radius:2px;
   }
+  .views{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px}
+  .viewbtn{
+    border:0;background:transparent;color:var(--muted);font-size:13px;padding:8px 12px;
+    border-radius:7px;cursor:pointer;white-space:nowrap;transition:.15s;
+  }
+  .viewbtn:hover{color:var(--text)}
+  .viewbtn.active{background:linear-gradient(180deg,#2f6fd6,#2457a8);color:#fff}
   .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 26px 16px;scrollbar-width:thin}
   .chip{
     border:1px solid var(--line);background:var(--panel);color:var(--muted);
@@ -76,6 +83,12 @@
   .card .num{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.5px}
   .card .name{font-size:14.5px;font-weight:600;line-height:1.25;padding-right:18px;word-break:break-word}
   .card .cat{font-size:11px;color:var(--muted);margin-top:auto;text-transform:uppercase;letter-spacing:.6px}
+  .card .epg{display:flex;flex-direction:column;gap:3px;width:100%;margin-top:2px}
+  .card .epg .nl{font-size:10.5px;line-height:1.3;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card .epg .nl b{font-size:9px;letter-spacing:.5px;font-weight:700;margin-right:4px}
+  .card .epg .nl.now b{color:#ff8b8b}
+  .card .epg .nl.next b{color:#7fb2ff}
+  .card .epg .tm{opacity:.75}
   .card .fav{
     position:absolute;top:10px;right:10px;font-size:15px;color:#3a4657;cursor:pointer;
     line-height:1;padding:3px;border-radius:6px;transition:.15s;
@@ -87,6 +100,36 @@
     background:#e0283b22;border:1px solid #e0283b55;border-radius:5px;padding:1px 5px;
   }
   .empty{color:var(--muted);padding:40px 0;text-align:center}
+
+  /* 24-hour guide */
+  #guide{display:none}
+  .guidehead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 14px;color:var(--muted);font-size:12.5px}
+  .guidehead b{color:var(--text);font-weight:600}
+  .guidehead .gnote{margin-left:auto;font-size:11.5px}
+  .grow{
+    display:flex;gap:12px;border:1px solid var(--line);border-radius:12px;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    margin-bottom:10px;padding:10px 12px;align-items:stretch;
+  }
+  .gchan{
+    width:152px;flex:0 0 152px;display:flex;flex-direction:column;justify-content:center;gap:3px;
+    cursor:pointer;border-radius:8px;padding:4px;
+  }
+  .gchan:hover{background:#ffffff0a}
+  .gchan .gnum{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .gchan .gname{font-size:14px;font-weight:600;line-height:1.2}
+  .gprogs{display:flex;gap:8px;overflow-x:auto;flex:1;padding-bottom:4px;scrollbar-width:thin}
+  .gprog{
+    flex:0 0 auto;min-width:132px;max-width:200px;border:1px solid var(--line);border-radius:9px;
+    padding:8px 10px;background:#0f141b;display:flex;flex-direction:column;gap:4px;
+  }
+  .gprog.now{border-color:#e0283b;background:linear-gradient(180deg,#2a1216,#1a0f12);box-shadow:0 0 0 1px #e0283b33}
+  .gprog .gt{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}
+  .gprog.now .gt{color:#ff8b8b;font-weight:600}
+  .gprog .gtitle{font-size:12.5px;line-height:1.3;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .gprog.now .gtitle{font-weight:600}
+  .gprog .gdur{font-size:10.5px;color:var(--muted)}
+  .gnoepg{color:var(--muted);font-size:12px;display:flex;align-items:center}
 
   /* Player overlay */
   .player{
@@ -125,6 +168,7 @@
     .chips{padding:4px 16px 12px}
     .gridwrap{padding:0 16px 30px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+    .gchan{width:104px;flex-basis:104px}
   }
 </style>
 </head>
@@ -137,14 +181,27 @@
       <div class="sub">Browse 41 live channels — free-to-air streams</div>
     </div>
   </div>
+  <div class="views">
+    <button class="viewbtn active" data-view="channels">Channels</button>
+    <button class="viewbtn" data-view="guide">Guide · 24h</button>
+  </div>
   <div class="search">
     <input id="q" type="search" placeholder="Search channels…  (press /)" autocomplete="off">
   </div>
 </header>
 <div class="chips" id="chips"></div>
 <div class="gridwrap">
-  <div class="grid" id="grid"></div>
-  <div class="empty" id="empty" style="display:none">No channels match.</div>
+  <div id="viewChannels">
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" style="display:none">No channels match.</div>
+  </div>
+  <div id="guide">
+    <div class="guidehead">
+      <span id="guideWindow">Next 24 hours</span>
+      <span class="gnote" id="guideMeta"></span>
+    </div>
+    <div id="guidelist"></div>
+  </div>
 </div>
 
 <div class="player" id="player">
@@ -184,10 +241,124 @@
   let visible = CH.slice();
   let current = -1;
   let hls = null;
+  let epg = null;
+  let epgFailed = false;
+  let view = 'channels';
+
+  // App channel name -> EPG channel id (same mapping as tools/build_epg.py)
+  const EPG_MAP = {
+    "MNB HD":"МҮОНТ.mn","MNB Монголын Мэдээ":"Mонголын.Мэдээ.mn","MNB Sport":"MNB.Sport.mn",
+    "MNB Гэр бүл":"MNB.Гэр.Бүл.mn","MN25":"MN25.mn","TV5":"TV5.mn","TV8 HD":"TV8.mn",
+    "TV9":"TV9.mn","NTV":"NTV.mn","UBS":"UBS-1.mn","SBN":"SBN.mn","C1":"C1.mn",
+    "Central HD":"Central.TV.mn","MovieBox":"MovieBox.mn","AsianBox":"AsianBox.mn",
+    "Education TV":"Боловсрол.ТВ.mn","ETV":"ETV.HD.mn","N Sports":"NTV.Sports.mn",
+    "Tanin Mehehgui TV":"TM.mn","Malchin TV":"Малчин.HD.mn","Parliament TV":"Парламент.телевиз.mn",
+    "Star TV":"Star.TV.mn","Suld TV":"Сүлд.ТВ.mn","Seven Channel":"TV7.mn","MNC":"MNC.mn",
+    "Bloomberg TV Mongolia HD":"Bloomberg.TV.MGL.mn","Cinema":"Cinema.HD.mn",
+    "Mongol TV (YouTube)":"Монгол.ТВ.mn"
+  };
 
   function saveFavs(){ localStorage.setItem('mntv-favs', JSON.stringify([...favs])); }
   function isFav(name){ return favs.has(name); }
   function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  const pad = n => String(n).padStart(2,'0');
+  function fmtTime(iso){ const d = new Date(iso); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+  function fmtDateTime(ms){
+    const d = new Date(ms);
+    return d.toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'}) + ' ' + pad(d.getHours())+':'+pad(d.getMinutes());
+  }
+
+  // Find the current and next programme for a channel.
+  function progFor(name){
+    const id = EPG_MAP[name];
+    if(!id || !epg || !epg.channels[id]) return null;
+    const now = Date.now();
+    const ps = epg.channels[id].programmes;
+    let cur = null, next = null;
+    for(const p of ps){
+      const s = Date.parse(p[0]), e = Date.parse(p[1]);
+      if(s <= now && now < e) cur = p;
+      if(s > now){ next = p; break; }
+    }
+    return (cur || next) ? {cur, next} : null;
+  }
+  function cardEPG(name){
+    const info = progFor(name);
+    if(!info) return '';
+    let h = '<span class="epg">';
+    if(info.cur){
+      h += `<span class="nl now"><b>NOW</b>${esc(info.cur[2])} <span class="tm">${fmtTime(info.cur[0])}–${fmtTime(info.cur[1])}</span></span>`;
+    }
+    if(info.next){
+      h += `<span class="nl next"><b>NEXT</b>${esc(info.next[2])} <span class="tm">${fmtTime(info.next[0])}</span></span>`;
+    }
+    return h + '</span>';
+  }
+  function renderGuide(){
+    const list = $('#guidelist');
+    if(!epg){
+      $('#guideWindow').textContent = 'Next 24 hours';
+      $('#guideMeta').textContent = epgFailed ? 'Guide unavailable right now' : '';
+      list.innerHTML = `<div class="empty">${epgFailed ? 'Guide unavailable right now.' : 'Loading the guide…'}</div>`;
+      return;
+    }
+    const now = Date.now();
+    const end = now + 24*3600*1000;
+    $('#guideWindow').innerHTML = `Next 24 hours · <b>${fmtDateTime(now)} → ${fmtDateTime(end)}</b>`;
+    $('#guideMeta').textContent = `Updated ${fmtDateTime(Date.parse(epg.generated))} · times in your timezone`;
+
+    const term = q.value.trim().toLowerCase();
+    const chans = CH.filter(c => {
+      if(filter === 'Favorites' && !isFav(c.name)) return false;
+      if(filter !== 'All' && filter !== 'Favorites' && c.cat !== filter) return false;
+      return matches(c, term);
+    });
+    let rows = '';
+    for(const c of chans){
+      const id = EPG_MAP[c.name];
+      const ch = id && epg.channels[id];
+      const progs = ch ? ch.programmes.filter(p => Date.parse(p[1]) > now && Date.parse(p[0]) < end) : [];
+      rows += `<div class="grow"><div class="gchan" data-i="${CH.indexOf(c)}" title="Watch ${esc(c.name)}">`+
+        `<span class="gnum">CH ${pad(c.num)}</span><span class="gname">${esc(c.name)}</span></div><div class="gprogs">`;
+      if(!progs.length){
+        rows += '<div class="gnoepg">No guide data for this channel</div>';
+      } else {
+        for(const p of progs){
+          const s = Date.parse(p[0]), e = Date.parse(p[1]);
+          const isNow = s <= now && now < e;
+          const mins = Math.round((e - s) / 60000);
+          rows += `<div class="gprog ${isNow?'now':''}">`+
+            `<div class="gt"><span>${fmtTime(p[0])}–${fmtTime(p[1])}</span>${isNow?'<span>NOW</span>':''}</div>`+
+            `<div class="gtitle">${esc(p[2])}</div><div class="gdur">${mins} min</div></div>`;
+        }
+      }
+      rows += '</div></div>';
+    }
+    list.innerHTML = rows || '<div class="empty">No channels match.</div>';
+    list.querySelectorAll('.gchan').forEach(el => el.onclick = () => openChannel(+el.dataset.i));
+  }
+  function setView(v){
+    view = v;
+    document.querySelectorAll('.viewbtn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    $('#viewChannels').style.display = v === 'channels' ? '' : 'none';
+    $('#guide').style.display = v === 'guide' ? 'block' : 'none';
+    if(v === 'guide') renderGuide();
+  }
+  function refresh(){
+    renderGrid();
+    if(view === 'guide') renderGuide();
+  }
+  async function loadEPG(){
+    try{
+      const r = await fetch('epg.json', {cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      epg = await r.json();
+    }catch(e){
+      epg = null;
+      epgFailed = true;
+    }
+    refresh();
+  }
 
   function categories(){
     const counts = {};
@@ -200,7 +371,7 @@
       `<button class="chip ${filter===it.name?'active':''}" data-f="${esc(it.name)}">${esc(it.name)}<span class="n">${it.n}</span></button>`
     ).join('');
     chipsEl.querySelectorAll('.chip').forEach(el => el.onclick = () => {
-      filter = el.dataset.f; renderChips(); renderGrid();
+      filter = el.dataset.f; renderChips(); refresh();
     });
   }
 
@@ -221,6 +392,7 @@
         ${c.youtube?'<span class="badge">YouTube</span>':''}
         <span class="num">CH ${String(c.num).padStart(2,'0')}</span>
         <span class="name">${esc(c.name)}</span>
+        ${cardEPG(c.name)}
         <span class="cat">${esc(c.cat)}</span>
         <span class="fav ${isFav(c.name)?'on':''}" data-fav="${esc(c.name)}" title="Favourite">★</span>
       </button>`).join('');
@@ -234,7 +406,7 @@
   }
   function toggleFav(name){
     if(favs.has(name)) favs.delete(name); else favs.add(name);
-    saveFavs(); renderChips(); renderGrid();
+    saveFavs(); renderChips(); refresh();
     if(current>=0) updatePmeta();
   }
 
@@ -302,7 +474,8 @@
     if(document.fullscreenElement) document.exitFullscreen();
     else player.requestFullscreen && player.requestFullscreen();
   };
-  q.addEventListener('input', renderGrid);
+  q.addEventListener('input', refresh);
+  document.querySelectorAll('.viewbtn').forEach(b => b.onclick = () => setView(b.dataset.view));
 
   document.addEventListener('keydown', e => {
     if(e.key === '/' && document.activeElement !== q){ e.preventDefault(); q.focus(); return; }
@@ -314,7 +487,9 @@
   });
 
   renderChips();
-  renderGrid();
+  refresh();
+  loadEPG();
+  setInterval(refresh, 60000);
 })();
 </script>
 </body>
