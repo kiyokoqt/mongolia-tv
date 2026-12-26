@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mongolia TV — Live Channels</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b23; --panel2:#1c232e; --line:#263040;
+    --text:#e8edf4; --muted:#8b97a8; --red:#e0283b; --blue:#2f6fd6; --gold:#f0c24b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:radial-gradient(1200px 500px at 15% -10%, #1d2740 0%, var(--bg) 55%);
+    color:var(--text); font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    min-height:100vh;
+  }
+  header{
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+    padding:20px 26px 14px;
+  }
+  .brand{display:flex; align-items:center; gap:12px}
+  .flag{
+    width:42px;height:28px;border-radius:6px;flex:0 0 auto;
+    background:url("flag.svg") center/cover no-repeat;
+    box-shadow:0 0 0 1px #0006, inset 0 0 0 1px #ffffff22;
+  }
+  h1{font-size:20px;margin:0;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .search{
+    margin-left:auto;position:relative;min-width:240px;flex:0 1 320px;
+  }
+  .search input{
+    width:100%;padding:11px 14px 11px 38px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);color:var(--text);font-size:14px;outline:none;
+  }
+  .search input:focus{border-color:#3d5a8f;box-shadow:0 0 0 3px #2f6fd633}
+  .search::before{
+    content:"";position:absolute;left:13px;top:50%;width:14px;height:14px;transform:translateY(-50%);
+    border:2px solid var(--muted);border-radius:50%;
+  }
+  .search::after{
+    content:"";position:absolute;left:24px;top:calc(50% + 5px);width:7px;height:2px;background:var(--muted);
+    transform:rotate(45deg);border-radius:2px;
+  }
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 26px 16px;scrollbar-width:thin}
+  .chip{
+    border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer;white-space:nowrap;
+    transition:.15s;
+  }
+  .chip:hover{color:var(--text);border-color:#3b4c66}
+  .chip.active{background:linear-gradient(180deg,#2f6fd6,#2457a8);border-color:#4c86e6;color:#fff}
+  .chip .n{opacity:.7;font-size:11px;margin-left:6px}
+  .count{margin-left:auto;color:var(--muted);font-size:12.5px;padding-bottom:16px;padding-right:26px;white-space:nowrap}
+  .gridwrap{padding:0 26px 40px}
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));
+    gap:12px;
+  }
+  .card{
+    position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+    text-align:left;cursor:pointer;color:var(--text);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:12px;padding:14px 14px 13px;
+    transition:transform .12s, border-color .12s, box-shadow .12s;
+    min-height:96px;overflow:hidden;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;opacity:0;transition:opacity .15s;
+    background:radial-gradient(120px 80px at 80% 0%, #2f6fd633, transparent 70%);
+  }
+  .card:hover{transform:translateY(-2px);border-color:#4c86e6;box-shadow:0 10px 24px #0006}
+  .card:hover::before{opacity:1}
+  .card .num{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .card .name{font-size:14.5px;font-weight:600;line-height:1.25;padding-right:18px;word-break:break-word}
+  .card .cat{font-size:11px;color:var(--muted);margin-top:auto;text-transform:uppercase;letter-spacing:.6px}
+  .card .fav{
+    position:absolute;top:10px;right:10px;font-size:15px;color:#3a4657;cursor:pointer;
+    line-height:1;padding:3px;border-radius:6px;transition:.15s;
+  }
+  .card .fav:hover{color:var(--gold);background:#ffffff0d}
+  .card .fav.on{color:var(--gold);text-shadow:0 0 10px #f0c24b88}
+  .card .badge{
+    position:absolute;top:10px;left:10px;font-size:10px;color:#ff8b8b;
+    background:#e0283b22;border:1px solid #e0283b55;border-radius:5px;padding:1px 5px;
+  }
+  .empty{color:var(--muted);padding:40px 0;text-align:center}
+
+  /* Player overlay */
+  .player{
+    position:fixed;inset:0;z-index:50;display:none;flex-direction:column;
+    background:#06080b;backdrop-filter:blur(6px);
+  }
+  .player.open{display:flex}
+  .pbar{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#0b0f15cc}
+  .pbar.top{border-bottom:1px solid var(--line)}
+  .pbar.bottom{border-top:1px solid var(--line);justify-content:center}
+  .pch{display:flex;flex-direction:column;min-width:0}
+  .pch .t{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pch .s{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .live{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.5px;
+    color:#ff6b6b;background:#e0283b1f;border:1px solid #e0283b55;border-radius:5px;padding:2px 6px}
+  .live i{width:6px;height:6px;border-radius:50%;background:#ff4d4d;display:inline-block;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .spacer{flex:1}
+  .iconbtn{
+    background:var(--panel);border:1px solid var(--line);color:var(--text);
+    width:38px;height:38px;border-radius:9px;cursor:pointer;font-size:16px;display:grid;place-items:center;
+    transition:.15s;
+  }
+  .iconbtn:hover{background:var(--panel2);border-color:#4c86e6}
+  .iconbtn.wide{width:auto;padding:0 14px;font-size:13px;gap:6px;display:flex}
+  .stage{flex:1;position:relative;display:grid;place-items:center;background:#000;min-height:0}
+  .stage video{width:100%;height:100%;max-height:100%;background:#000;object-fit:contain}
+  #pstatus{
+    position:absolute;inset:0;display:none;place-items:center;text-align:center;
+    color:var(--muted);font-size:14px;background:#000a;padding:20px;
+  }
+  #pstatus.show{display:grid}
+  .hint{color:var(--muted);font-size:11.5px;text-align:center;padding:8px 16px 0}
+  @media (max-width:640px){
+    header{padding:16px}
+    .chips{padding:4px 16px 12px}
+    .gridwrap{padding:0 16px 30px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="flag"></div>
+    <div>
+      <h1>Mongolia TV</h1>
+      <div class="sub">Browse 41 live channels — free-to-air streams</div>
+    </div>
+  </div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search channels…  (press /)" autocomplete="off">
+  </div>
+</header>
+<div class="chips" id="chips"></div>
+<div class="gridwrap">
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">No channels match.</div>
+</div>
+
+<div class="player" id="player">
+  <div class="pbar top">
+    <button class="iconbtn" id="close" title="Back (Esc)">✕</button>
+    <div class="pch">
+      <div class="t" id="ptitle">—</div>
+      <div class="s"><span class="live"><i></i>LIVE</span> <span id="pmeta"></span></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="pfav" title="Favourite (f)">★</button>
+    <button class="iconbtn" id="pfs" title="Fullscreen">⛶</button>
+  </div>
+  <div class="stage">
+    <video id="video" controls playsinline></video>
+    <div id="pstatus"></div>
+  </div>
+  <div class="pbar bottom">
+    <button class="iconbtn wide" id="prev" title="Previous (←)">◀ Prev</button>
+    <div class="hint" id="pindex">—</div>
+    <button class="iconbtn wide" id="next" title="Next (→)">Next ▶</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script src="channels.js"></script>
+<script>
+(function(){
+  const CH = window.CHANNELS || [];
+  const ORDER = ['National','News','Entertainment','Sports','Movies','Music','Culture','Education','Business','Family','Auto'];
+  const $ = s => document.querySelector(s);
+  const grid = $('#grid'), chipsEl = $('#chips'), q = $('#q');
+  const player = $('#player'), video = $('#video'), pstatus = $('#pstatus');
+
+  let favs = new Set(JSON.parse(localStorage.getItem('mntv-favs') || '[]'));
+  let filter = 'All';
+  let visible = CH.slice();
+  let current = -1;
+  let hls = null;
+
+  function saveFavs(){ localStorage.setItem('mntv-favs', JSON.stringify([...favs])); }
+  function isFav(name){ return favs.has(name); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function categories(){
+    const counts = {};
+    CH.forEach(c => counts[c.cat] = (counts[c.cat]||0)+1);
+    return ORDER.filter(c => counts[c]).map(c => ({name:c, n:counts[c]}));
+  }
+  function renderChips(){
+    const items = [{name:'All', n:CH.length}, {name:'Favorites', n:favs.size}, ...categories()];
+    chipsEl.innerHTML = items.map(it =>
+      `<button class="chip ${filter===it.name?'active':''}" data-f="${esc(it.name)}">${esc(it.name)}<span class="n">${it.n}</span></button>`
+    ).join('');
+    chipsEl.querySelectorAll('.chip').forEach(el => el.onclick = () => {
+      filter = el.dataset.f; renderChips(); renderGrid();
+    });
+  }
+
+  function matches(c, term){
+    if(!term) return true;
+    const hay = (c.name+' '+c.cat+' '+c.num+' '+c.url).toLowerCase();
+    return hay.includes(term);
+  }
+  function renderGrid(){
+    const term = q.value.trim().toLowerCase();
+    visible = CH.filter(c => {
+      if(filter === 'Favorites' && !isFav(c.name)) return false;
+      if(filter !== 'All' && filter !== 'Favorites' && c.cat !== filter) return false;
+      return matches(c, term);
+    });
+    grid.innerHTML = visible.map(c => `
+      <button class="card" data-i="${CH.indexOf(c)}">
+        ${c.youtube?'<span class="badge">YouTube</span>':''}
+        <span class="num">CH ${String(c.num).padStart(2,'0')}</span>
+        <span class="name">${esc(c.name)}</span>
+        <span class="cat">${esc(c.cat)}</span>
+        <span class="fav ${isFav(c.name)?'on':''}" data-fav="${esc(c.name)}" title="Favourite">★</span>
+      </button>`).join('');
+    $('#empty').style.display = visible.length ? 'none' : 'block';
+    grid.querySelectorAll('.card').forEach(el => {
+      el.onclick = ev => {
+        if(ev.target.dataset.fav !== undefined){ toggleFav(ev.target.dataset.fav); return; }
+        openChannel(+el.dataset.i);
+      };
+    });
+  }
+  function toggleFav(name){
+    if(favs.has(name)) favs.delete(name); else favs.add(name);
+    saveFavs(); renderChips(); renderGrid();
+    if(current>=0) updatePmeta();
+  }
+
+  function setStatus(msg){
+    if(msg){ pstatus.textContent = msg; pstatus.classList.add('show'); }
+    else pstatus.classList.remove('show');
+  }
+
+  function openChannel(i){
+    const c = CH[i];
+    if(c.youtube){ window.open(c.url, '_blank', 'noopener'); return; }
+    current = i;
+    player.classList.add('open');
+    $('#ptitle').textContent = c.name;
+    updatePmeta();
+    setStatus('Connecting…');
+    if(hls){ hls.destroy(); hls = null; }
+    video.removeAttribute('src');
+    if(window.Hls && Hls.isSupported()){
+      hls = new Hls({backBufferLength:30});
+      hls.loadSource(c.url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => { setStatus(''); video.play().catch(()=>{}); });
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if(data && data.fatal){
+          if(data.type === Hls.ErrorTypes.NETWORK_ERROR){ setStatus('Stream unavailable — try Prev/Next or pick another channel'); }
+          else { setStatus('Playback error — try Next channel'); }
+        }
+      });
+    } else if(video.canPlayType('application/vnd.apple.mpegurl')){
+      video.src = c.url;
+      video.addEventListener('loadedmetadata', () => { setStatus(''); video.play().catch(()=>{}); }, {once:true});
+      video.addEventListener('error', () => setStatus('Stream unavailable — try another channel'), {once:true});
+    } else {
+      setStatus('This browser cannot play HLS. Try Chrome/Firefox, or the VLC playlist.');
+    }
+  }
+  function updatePmeta(){
+    if(current < 0) return;
+    const c = CH[current];
+    $('#pmeta').textContent = `${c.cat} · CH ${String(c.num).padStart(2,'0')}`;
+    $('#pfav').classList.toggle('on', isFav(c.name));
+    $('#pindex').textContent = `Channel ${current+1} of ${CH.length}`;
+  }
+  function step(d){
+    if(current < 0) return;
+    let i = current;
+    for(let k=0;k<CH.length;k++){
+      i = (i + d + CH.length) % CH.length;
+      if(!CH[i].youtube){ openChannel(i); return; }
+    }
+  }
+  function closePlayer(){
+    player.classList.remove('open');
+    if(hls){ hls.destroy(); hls = null; }
+    video.removeAttribute('src'); video.load();
+    current = -1;
+  }
+
+  $('#close').onclick = closePlayer;
+  $('#prev').onclick = () => step(-1);
+  $('#next').onclick = () => step(1);
+  $('#pfav').onclick = () => { if(current>=0) toggleFav(CH[current].name); };
+  $('#pfs').onclick = () => {
+    if(document.fullscreenElement) document.exitFullscreen();
+    else player.requestFullscreen && player.requestFullscreen();
+  };
+  q.addEventListener('input', renderGrid);
+
+  document.addEventListener('keydown', e => {
+    if(e.key === '/' && document.activeElement !== q){ e.preventDefault(); q.focus(); return; }
+    if(!player.classList.contains('open')) return;
+    if(e.key === 'Escape'){ closePlayer(); }
+    else if(e.key === 'ArrowLeft'){ e.preventDefault(); step(-1); }
+    else if(e.key === 'ArrowRight'){ e.preventDefault(); step(1); }
+    else if(e.key === 'f' || e.key === 'F'){ $('#pfs').click(); }
+  });
+
+  renderChips();
+  renderGrid();
+})();
+</script>
+</body>
+</html>
